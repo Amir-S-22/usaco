@@ -8,73 +8,61 @@ LANG: C++
 #include <fstream>
 #include <string>
 
-int lr_adjacents(std::string& beads, std::size_t N, std::size_t index){
-	std::string temp {beads, index, N};
+int collect_beads(std::string& beads){
+	//check all the beads of the same colour from the left (from index 0 to N-2)
+	//check all the beads of the same colour from the right (from index N-1 to 0+left_beads (inc))
+	//    rrrbbb
+	//    ooobbb    -> left_beads  = 3 (index 0 to N-2)
+	//    oooxxx		-> right_beads = 3 (index N-1 to 0+left_beads (inclusive) )
+	int N {static_cast<int>(beads.size())};
 
-	char left_colour {temp[0]};
-	char right_colour {temp[static_cast<int>(N)-1]};
+	char left_colour {beads[0]};
+	char right_colour {beads[N-1]};
 
-	int left_beads {1};
-	int right_beads {1};
+	int left_beads {0};
+	int right_beads {0};
 
 
-	for(int l {1}; l < static_cast<int>(N)-1; l++){
-		if(left_colour == 'w' && temp[l] != 'w'){
-			left_colour = temp[l];
-		}
+	for(int i {0}; i < N -1; i++){
+		if(left_colour == 'w' && beads[i] != 'w') left_colour = beads[i];
 
-		if(temp[l] == left_colour || temp[l] == 'w'){
-			left_beads++;
-		}else{
-			break;
-		}
-		//std::cout << "checking l = " << l << '\n';
+		if(beads[i] == left_colour || beads[i] == 'w') left_beads++;
+		else break;
 	}
 
-	int right_index {static_cast<int>(N) -2};
+	for(int i {N-1}; i > left_beads-1; i--){
+		if(right_colour == 'w' && beads[i] != 'w') right_colour = beads[i];
 
-	for(int r {right_index}; r > left_beads-1; r--){
-		if(right_colour == 'w' && temp[r] != 'w'){
-			right_colour = temp[r];
-		}
-
-		if(temp[r] == right_colour || temp[r] == 'w'){
-			right_beads++;
-		}else{
-			break;
-		}
-		//std::cout << '\t' << '\t' << "checking r = " << r << '\n';
+		if(beads[i] == right_colour || beads[i] == 'w') right_beads++;
+		else break;
 	}
-
-	//std::cout << temp << "  -->  ";
-	//std::cout << "Left: " << left_beads << "    Right: " << right_beads << '\n';
 
 	return left_beads + right_beads;
 }
-
 
 int main(){
 	std::ifstream fin {"beads.in"};
 	std::ofstream fout {"beads.out"};
 
-	int N {};
-	std::string beads {};
+	std::size_t N {};
+	std::string beads{};
 
-	//std::cin >> N;
-	//std::cin >> beads;
-	fin >> N;
-	fin >> beads;
+	//std::cin >> N >> beads;
+	fin >> N >> beads;
 
-	beads += beads;
+	beads += beads;		//trick 1: connect necklace end to its start
 
-	int max{};
-	for(int i {}; i <= N; i++){
-		int new_max {lr_adjacents(beads, N, i)};
+	int max {};
+
+	//loop from index i to N+1
+	//loops necklace 1 time round, starting at index i
+	for(std::size_t i {}; i < N ; i++){
+		std::string temp {beads, i, N};
+		int new_max{ collect_beads(temp)};
+		
 		if(new_max > max) max = new_max;
 	}
 
 	//std::cout << max << '\n';
 	fout << max << '\n';
-
-	return 0;
 }

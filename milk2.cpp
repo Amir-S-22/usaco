@@ -8,68 +8,60 @@ LANG: C++
 #include <fstream>
 #include <algorithm>
 
-void set_timeline(int timeline[], int times[], int N){
-	for(int i {0}; i < 2*N; i+=2){
-		int start_time {times[i]};
-		int end_time {times[i+1]};
+struct Event{
+	int begin {};
+	int end {};
+};
 
-		for(int j {start_time}; j < end_time; j++){
-			timeline[j] = 1;
-		}
-		if(timeline[end_time -1] == 0) timeline[end_time -1] = 2;
-	}
-}
-
-int count_timeline(int timeline[], int times[], int N, bool type){
-	int size {*std::max_element(times, times+(2*N))};
-	int min_elem {*std::min_element(times, times+(2*N))};
-
-	int max {};
-	int new_max{};
-	for(int i {min_elem}; i < size; i++){
-		if(timeline[i] == type){
-			new_max++;
-		}else if(timeline[i] == 2 && type == 0 && i < size-1){
-			new_max++;
-		}else{
-			if(new_max > max) max = new_max;
-			new_max = 0;
-		}
-		if(new_max > max) max = new_max;
-	}
-
-	return max;
+bool event_comp(Event a, Event b){
+	return(a.begin < b.begin);
 }
 
 int main(){
 	std::ifstream fin {"milk2.in"};
 	std::ofstream fout {"milk2.out"};
 
-
 	int N {};
-
 	//std::cin >> N;
 	fin >> N;
 
-	int times [N*2] {};
-	for(int i {0}; i < N*2; i++){
-		//std::cin >> times[i];
-		fin >> times[i];
+	Event times[N] {};
+	//for(int i {}; i < N; i++) std::cin >> times[i].begin >> times[i].end;
+	for(int i {}; i < N; i++) fin >> times[i].begin >> times[i].end;
+
+	std::sort(times, times+N, event_comp);
+
+	Event prev {times[0]};
+
+	//find max milking time
+	int max_m {prev.end - prev.begin};
+	for(int i {1}; i < N; i++){
+		if(prev.end < times[i].begin){
+			if( (times[i].end - times[i].begin) > max_m) max_m = (times[i].end - times[i].begin);
+			prev = times[i];
+		}else{
+			//important -> what if times[i] is "inside" prev region?
+			prev.end = (prev.end > times[i].end)? prev.end: times[i].end;
+			if( (prev.end - prev.begin) > max_m ) max_m = (prev.end - prev.begin);
+		}
 	}
 
-	int max_time {*std::max_element(times, times+(2*N))};
-	int timeline [max_time] {};
+	prev = times[0];
+	//find max non-milking time
+	int max_nm {};
+	for(int i {1}; i < N; i++){
+		if(prev.end < times[i].begin){
+			int new_max { times[i].begin - prev.end };
+			if( new_max > max_nm ) max_nm = new_max;
+			prev = times[i];
+		}else{
+			//important -> pick the bigger end time between prev.end and times[i].end
+			prev.end = (prev.end > times[i].end)? prev.end:times[i].end;
+		}
+	}
 
-	set_timeline(timeline, times, N);
-
-	for(auto i : timeline)std::cout << i;
-	std::cout << '\n';
-
-	//std::cout << count_timeline(timeline, times, N, 1) << ' '
-	//	<< count_timeline(timeline, times, N, 0) << '\n';
-
-	fout << count_timeline(timeline, times, N, 1) << ' '
-			<< count_timeline(timeline, times, N, 0) << '\n';
+	//std::cout << max_m << ' ' << max_nm << '\n'; 
+	fout << max_m << ' ' << max_nm << '\n'; 
 
 	return 0;
 }
